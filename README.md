@@ -2,9 +2,9 @@
 
 Mars, colonized for centuries. One rocket, one very good pilot. How far can you fly?
 
-**[Play it in your browser](https://dogelon-mars-2420.dogelonmars69420.workers.dev)**
+**[Play it in your browser](https://generaledwin.github.io/Dogelon2420/)**
 
-[![Dogelon waving from his rocket in front of the Martian domes](public/cover.jpg)](https://dogelon-mars-2420.dogelonmars69420.workers.dev)
+[![Dogelon waving from his rocket in front of the Martian domes](public/cover.jpg)](https://generaledwin.github.io/Dogelon2420/)
 
 Hold **Space**, the mouse button or your finger to boost. Release to fall. Fly through the gates, grab the coins and post your best flight to the world leaderboard. It works on desktop and mobile; a computer with a graphics card looks best.
 
@@ -32,8 +32,8 @@ npm run dev      # the game on http://localhost:5199
 ## How it is built
 
 - `src/`: the game, in Three.js. The world, vehicles, textures and sounds are generated in code; Dogelon is a 3D model.
-- `server/`: the leaderboard, a Cloudflare Worker with a D1 database. The same Worker serves the game.
-- `npm run deploy` builds, updates the database and publishes to Cloudflare. To host your own copy, put your own database id in `wrangler.jsonc` and your own address in `src/game/board.js`.
+- `server/`: the leaderboard, a Cloudflare Worker with a D1 database. The game on GitHub Pages uses it too.
+- The `gh-pages` branch holds the built game that GitHub Pages serves. `npm run deploy` updates the leaderboard server and the copy of the game on Cloudflare. To host your own copy, put your own database id in `wrangler.jsonc` and your own address in `src/game/board.js`.
 
 ## Leaderboard
 
