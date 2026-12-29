@@ -1,12 +1,7 @@
 // Everything is synthesised live with WebAudio: engine, wind, city hum, explosion, score.
 import {clamp,lerp} from '../core/util.js';
-// The menu theme: a bright retro space adventure at 112 beats a minute. Its chords, a bass that bounces in octaves and a hook on a 3-3-2 rhythm.
+// The menu theme: a bright retro space adventure at 112 beats a minute. Chords, a bass that bounces in octaves and a sparkling run of notes; no lead melody.
 const BPM=112,CH=[[41,57,60,64],[43,59,62,67],[40,59,62,67],[45,60,64,67],[41,57,60,64],[43,59,62,67],[48,60,64,67],[43,59,62,65]];
-// Per bar: [midi, start, length] in sixteenths.
-const HOOK=[[[76,0,3],[79,3,3],[81,6,4],[79,10,2],[76,12,4]],[[74,0,3],[76,3,3],[79,6,6],[74,12,4]],[[71,0,3],[74,3,3],[76,6,8]],[[72,0,3],[71,3,3],[69,6,4],[72,10,2],[74,12,4]],
- [[76,0,3],[79,3,3],[81,6,4],[84,10,6]],[[83,0,3],[79,3,3],[74,6,6],[79,12,4]],[[79,0,3],[76,3,3],[72,6,8]],[[74,4,2],[76,6,2],[77,8,4],[74,12,4]]];
-// the answer: long notes over a half-empty bar, before the hook returns
-const LONG=[[[72,0,12],[76,12,4]],[[74,0,16]],[[71,0,12],[74,12,4]],[[72,0,16]],[[76,0,12],[77,12,4]],[[79,0,16]],[[76,0,8],[72,8,8]],[[74,0,16]]];
 export class Sound{
  constructor(){this.sfx=.8;this.mus=.55;this.on=false;this.menu=true;}
  start(){if(this.x){if(this.x.state!='running')this.x.resume();return;}const X=this.x=new (window.AudioContext||window.webkitAudioContext)();
@@ -46,11 +41,6 @@ export class Sound{
  calm(){if(this.x)this.mf.frequency.setTargetAtTime(16000,this.x.currentTime,.5);}
  ui(){if(this.x)this.tone(740,1110,.09,.06,'triangle',0,.3);}
  note(f,t,d,g,type,cut,rev=.6,det=0,dst=this.Mu,echo=0){const X=this.x,o=X.createOscillator(),F=X.createBiquadFilter(),G=X.createGain();o.type=type;o.frequency.value=f;o.detune.value=det;F.type='lowpass';F.frequency.setValueAtTime(cut,t);F.frequency.exponentialRampToValueAtTime(Math.max(80,cut*.35),t+d);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(g,t+Math.min(.5*d,d>1?.7:.012));G.gain.exponentialRampToValueAtTime(.0006,t+d);o.connect(F);F.connect(G);G.connect(dst);const r=X.createGain();r.gain.value=rev;G.connect(r);r.connect(this.mr);if(echo){const e=X.createGain();e.gain.value=echo;G.connect(e);e.connect(this.dl);}o.start(t);o.stop(t+d+.05);}
- // the lead: a round, slightly breathy voice that sings, with vibrato only once a note has settled
- sing(f,t,d,g){const X=this.x,G=X.createGain(),F=X.createBiquadFilter(),v=X.createOscillator(),va=X.createGain();F.type='lowpass';F.frequency.setValueAtTime(1100,t);F.frequency.linearRampToValueAtTime(2600,t+Math.min(.25,d*.5));F.frequency.linearRampToValueAtTime(1300,t+d+.3);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(g,t+.05);G.gain.setTargetAtTime(g*.72,t+.08,.25);G.gain.setTargetAtTime(.0001,t+d*.96,.09);
-  v.frequency.value=5.2;va.gain.setValueAtTime(0,t);va.gain.setValueAtTime(0,t+.28);va.gain.linearRampToValueAtTime(f*.0075,t+.75);v.connect(va);v.start(t);v.stop(t+d+.6);
-  for(const[k,type,q,det]of[[1,'triangle',1,-3],[1,'sawtooth',.2,4],[2,'sine',.16,0]]){const o=X.createOscillator(),a=X.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(f*k*.985,t);o.frequency.linearRampToValueAtTime(f*k,t+.06);a.gain.value=q;va.connect(o.frequency);o.connect(a);a.connect(F);o.start(t);o.stop(t+d+.6);}
-  F.connect(G);G.connect(this.Mn);const r=X.createGain(),e=X.createGain();r.gain.value=.55;e.gain.value=.4;G.connect(r);r.connect(this.mr);G.connect(e);e.connect(this.dl);}
  hit(t,type){const X=this.x,G=X.createGain();if(type=='kick'){const o=X.createOscillator();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(.26,t+.004);G.gain.exponentialRampToValueAtTime(.0008,t+.26);o.connect(G);G.connect(this.Mn);o.start(t);o.stop(t+.28);return;}
   const clap=type=='clap',b=X.createBufferSource(),F=X.createBiquadFilter(),d=clap?.17:type=='open'?.16:.045;b.buffer=this.nb;F.type=clap?'bandpass':'highpass';F.frequency.value=clap?1700:8200;F.Q.value=.8;G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(clap?.11:.028,t+.003);G.gain.exponentialRampToValueAtTime(.0006,t+d);b.connect(F);F.connect(G);G.connect(this.Mn);if(clap){const r=X.createGain();r.gain.value=.5;G.connect(r);r.connect(this.mr);}b.start(t,Math.random()*2);b.stop(t+d+.02);}
  theme(s,t,sp,hz){const bar=Math.floor(s/16),q=s%16,k=bar%8,c=CH[k],round=Math.floor(bar/8)%4,calm=round==2,M=this.Mn,P=this.pu;
@@ -60,11 +50,8 @@ export class Sound{
   // bass: low, then its octave
   if(calm?q==0||q==10:q%2==0)this.note(hz(c[0]-(q%4==2&&!calm?0:12)),t,sp*(calm?6:1.7),calm?.15:.12,'triangle',calm?320:700,.04,0,M);
   if(!calm&&q%2==0)this.note(hz(c[0]-(q%4==2?0:12)),t,sp*1.5,.03,'sawtooth',520,.02,0,M);
-  // a sparkling run of sixteenths, softer while the hook sings
+  // a sparkling run of sixteenths
   const up=[1,2,3,2],n=up[q%4];if(calm||q%2==0||round==3)this.note(hz(c[n]+12),t,.16,calm?.026:.017,'square',calm?1500+k*220:2100,.6,0,M,.45);
-  if(calm){for(const[m,a,l]of LONG[k])if(a==q)this.sing(hz(m),t,l*sp,.062);}
-  else for(const[m,a,l]of HOOK[k])if(a==q){const d=Math.min(.7,l*sp*1.25);this.note(hz(m),t,d,.075,'sawtooth',3400,.45,-5,M,.35);this.note(hz(m),t,d,.05,'square',2600,.3,6,M);this.note(hz(m+12),t,d*.8,.022,'sine',9000,.8,0,M,.3);
-   if(round==3)this.note(hz(m-12),t,d,.035,'sawtooth',1900,.3,0,M);}
   if(!calm){if(q%4==0)this.hit(t,'kick');if(q%8==4)this.hit(t,'clap');if(q%4==2)this.hit(t,'open');else if(q%2==1&&round)this.hit(t,'hat');}
   else{if(q==0)this.hit(t,'kick');if(k==7&&q>=8&&q%2==0||k==7&&q>=12)this.hit(t,'clap');}}
  music(){const X=this.x;if(X.state!='running'||this.muted||this.mus<.01){this.nt=Math.max(this.nt,X.currentTime+.05);return;}if(this.nt<X.currentTime-.5)this.nt=X.currentTime+.05;const sp=60/104/4;const ch=[[45,57,60,64],[41,53,57,60],[48,55,60,64],[43,55,59,62],[45,57,60,67],[50,57,62,65],[41,53,57,64],[40,52,56,59]];const hz=m=>440*Math.pow(2,(m-69)/12);
