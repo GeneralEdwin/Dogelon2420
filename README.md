@@ -6,7 +6,7 @@ Mars, colonized for centuries. One rocket, one very good pilot. How far can you 
 
 [![Dogelon waving from his rocket in front of the Martian domes](public/cover.jpg)](https://generaledwin.github.io/Dogelon2420/)
 
-Hold **Space**, the mouse button or your finger to boost. Release to fall. Fly through the gates, grab the coins and post your best flight to the world leaderboard. It works on desktop and mobile; a computer with a graphics card looks best.
+Hold **Space**, the mouse button or your finger to boost. Release to fall. Fly through the gates, grab the coins and climb the world leaderboard. Enter a pilot name once and every score counts. It works on desktop and mobile; a computer with a graphics card looks best.
 
 | Key | Action |
 | --- | --- |

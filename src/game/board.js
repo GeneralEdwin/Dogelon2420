@@ -6,7 +6,12 @@ export function initBoard($,store){let key=store.get('key',null);if(!key){key=cr
  let name=store.get('name',''),run=null,flight=null;
  const call=async(path,body)=>{let r,j;try{r=await fetch(API+'/api/'+path,{method:body?'POST':'GET',headers:{'x-player':key,...(body?{'content-type':'application/json'}:{})},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(9000)});j=await r.json();}catch{throw'offline';}if(!r.ok)throw j.error in MSG?j.error:'offline';return j;};
  const say=(t,bad)=>{$('rank').textContent=t;$('rank').classList.toggle('bad',!!bad);};
- const keep=n=>{name=n;store.set('name',n);};
+ const keep=n=>{name=n;store.set('name',n);$('mname').value=n;};$('mname').value=name;
+ const ask=(t,bad)=>{$('mmsg').textContent=t;$('mmsg').classList.toggle('bad',!!bad);};let asking=false;$('mname').oninput=()=>ask('');
+ // Every flight needs a pilot name. A new name is checked with the server first; if that cannot be reached, the flight goes ahead.
+ function ready(go){const f=$('mname'),n=f.value.normalize('NFKC').replace(/\s+/g,' ').trim();if(asking)return false;if(name&&n==name){f.blur();ask('');return true;}
+  if(!/^[\p{L}\p{N} _.-]{2,14}$/u.test(n)||!/[\p{L}\p{N}]/u.test(n)){ask(n?MSG.bad_name:'Enter a pilot name to start flying.',true);f.focus();return false;}
+  asking=true;ask('Checking name');(async()=>{let bad;try{await call('name',{name:n});}catch(e){if(e=='bad_name'||e=='name_taken')bad=e;}asking=false;if(bad){ask(bad=='bad_name'?'Please choose another name.':MSG[bad],true);f.focus();return;}keep(n);go();})();return false;}
  async function post(n){const f=flight;if(!f)return;$('post').hidden=true;say('Posting your score');try{const id=await f.run;if(f!==flight)return;const{me}=await call('score',{run:id,name:n,score:f.score,dist:f.dist,coins:f.coins});keep(me.name);if(f!==flight)return;flight=null;
    say(f.score>=me.best?`World rank ${me.rank}, flying as ${me.name}`:`Your best of ${me.best} holds world rank ${me.rank}`);}
   catch(e){if(f!==flight)return;const again=e=='bad_name'||e=='name_taken'||e=='offline'||e=='slow_down';$('post').hidden=!again;say(MSG[e]??MSG.offline,true);}}
@@ -17,6 +22,6 @@ export function initBoard($,store){let key=store.get('key',null);if(!key){key=cr
  $('post').onsubmit=e=>{e.preventDefault();$('pname').blur();post($('pname').value);};
  $('rename').onsubmit=async e=>{e.preventDefault();$('rname').blur();try{const{me}=await call('name',{name:$('rname').value});if(me)keep(me.name);load();}catch(x){$('bmsg').textContent=MSG[x]??MSG.offline;}};
  $('mboard').onclick=$('oboard').onclick=open;$('bclose').onclick=close;
- return{open,close,
+ return{open,close,ready,
   start(){flight=null;run=call('run',{}).then(j=>j.run);run.catch(()=>{});},
   finish(score,dist,coins){say('');$('post').hidden=true;if(score<1||!run)return;flight={run,score,dist,coins};run=null;$('pname').value=name;if(name)post(name);else{$('post').hidden=false;say('Add your name to join the world leaderboard.');}}};}
