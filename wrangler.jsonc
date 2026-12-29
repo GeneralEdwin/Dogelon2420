@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dogelon-mars-2420",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "dogelon-mars-2420", "database_id": "f794bcc4-5373-4dd1-833d-890bdd0397e3", "migrations_dir": "server/migrations" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2420", "simple": { "limit": 20, "period": 60 } }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true }
+}
