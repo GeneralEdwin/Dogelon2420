@@ -8,7 +8,7 @@ const bytes=u=>{const s=atob(u.slice(u.indexOf(',')+1)),b=new Uint8Array(s.lengt
 const tx=async(u,srgb)=>{const t=new THREE.Texture(await loadImg(u));t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
 // riding pose, solved so thighs, shins and feet rest against the hull without entering it
 export const SEAT={tx:-.35,ty:-.3,tz:1.1,lx:.1,lz:-.5,fx:.12,fz:-.28};
-export const WAVE={x:.32,y:.16,z:-.42,sw:.05};export const HOLD={in:.12,dip:.18,roll:.15,back:.05,up:.13,ax:-.8,ay:.6,az:0,ex:1,ey:-.7,ez:.5};const DS=d=>d.g.scale.x;
+export const WAVE={x:.6,y:.22,z:.03,sw:.05};export const HOLD={in:.12,dip:.18,roll:.15,back:.05,up:.13,ax:-.8,ay:.6,az:0,ex:1,ey:-.7,ez:.5};const DS=d=>d.g.scale.x;
 export class Dogelon{
  static async load(){const d=new Dogelon();const[g,a,c,e,f]=await Promise.all([new Promise((ok,no)=>new GLTFLoader().parse(bytes(glb),'',ok,no)),tx(cC,1),tx(cR),tx(bC,1),tx(bR)]);d.init(g.scene,{a,c,e,f});return d;}
  init(root,t){this.g=new THREE.Group();this.g.add(root);this.root=root;this.B={};this.fur={value:0};
@@ -99,10 +99,10 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
    const fwd=s.fwd?.25:1;/* in flight he keeps his eyes on the route */P('neck',-.04-vy*.1,lk*-.24,0,6);P('head',-.12-vy*.16+n(2.3,5)*.05,lk*-.62+n(.8,6)*.1*fwd,n(1.1,7)*.07*fwd,6);
    for(const[S,x]of[['L',1],['R',-1]]){const A=SEAT;P('thigh'+S,A.tx+n(2.2,8)*.012,x*A.ty,x*(A.tz+vy*.012));P('leg'+S,A.lx+jol*.05,0,x*(A.lz+n(2.1,x+9)*.012));P('foot'+S,A.fx+vy*.08,x*.3,x*A.fz);P('toes'+S,-.1,0,0);P('flapLow'+S,-.3+n(5,x+41)*.14*w,0,x*(.38+n(6,x+43)*.12*w));P('flap'+S,-.04+n(5,x+45)*.07*w,0,x*(.17+n(6,x+47)*.05*w));P('coatLow'+S,-.5+n(6,x+11)*.12*w,n(5,x+21)*.1*w,x*(.2+n(5.5,x+31)*.12*w));P('coat'+S,-.06+n(7,x)*.09*w,x*n(6,x+13)*.08*w,0);
     P('earA'+S,-.16*w+n(5,x+3)*.12*w-vy*.18,0,x*(.05+vy*.1));P('earB'+S,-.22*w+n(7,x+5)*.2*w-vy*.2,0,0);}
-   // arms at rest; hold() then lays both palms on the handle (the left one lets go only to wave in the menu)
-   P('shoulderR',0,0,0);P('armR',-.62-vy*.1,.55,.62,9);P('forearmR',-.42,.5,.28,9);P('handR',.1,.2,.3);P('fingerR',0,0,.3);
+   // arms at rest; hold() then lays both palms on the handle (the right one lets go only to wave in the menu)
+   P('shoulderL',0,0,-.03);P('armL',-.62-vy*.1,-.55,-.62,9);P('forearmL',-.42,-.5,-.28,9);P('handL',.1,-.2,-.3);P('fingerL',0,0,-.25);
    this.wave=damp(this.wave,s.wave||0,5,dt);const wv=this.wave;
-   P('shoulderL',0,0,lerp(-.03,.24,wv),9);P('armL',lerp(-.62,-.45,wv),lerp(-.55,-.25,wv),lerp(-.62,1.02,wv),9);P('forearmL',lerp(-.42,-.3,wv),lerp(-.5,0,wv),lerp(-.28,.62+Math.sin(t*9)*.34,wv),14);P('handL',0,0,wv*Math.sin(t*9-.8)*.3);P('fingerL',0,0,-.25*(1-wv));
+   P('shoulderR',0,0,wv*-.24,9);P('armR',-.62+wv*.17-vy*.1*(1-wv),.55-wv*.3,.62-wv*1.64,9);P('forearmR',-.42+wv*.12,.5-wv*.5,.28-wv*(.9+Math.sin(t*9)*.34),14);P('handR',.1*(1-wv),.2*(1-wv),.3*(1-wv)-wv*Math.sin(t*9-.8)*.3);P('fingerR',0,0,.3*(1-wv));
    brow=th*.09;jaw=th*.16;lid=Math.max(lid,.12+th*-.1);}
   else if(this.mode=='fall'){const f=t*7.5;P('hips',0,0,0);P('spine1',-.15+Math.sin(f*.7)*.12,0,Math.sin(f*.5)*.18);P('spine2',-.1,0,Math.sin(f*.6)*.12);P('spine3',-.08,0,0);P('neck',.05,0,0);P('head',.1+Math.sin(f*.8)*.12,Math.sin(f*.45)*.4,0);
    for(const[S,x,q]of[['L',1,0],['R',-1,2.1]]){P('arm'+S,Math.sin(f+q)*.9,Math.cos(f+q)*.5*x,x*(.75+Math.cos(f*1.1+q)*.7));P('forearm'+S,-.3+Math.sin(f*1.3+q)*.4,0,x*(.4+Math.sin(f+q)*.4));P('hand'+S,0,0,x*Math.sin(f*1.4+q)*.4);P('finger'+S,0,0,x*.2);P('thigh'+S,-.45+Math.sin(f+q)*.75,0,x*.35);P('leg'+S,.75+Math.cos(f+q)*.5,0,0);P('foot'+S,.4,0,0);
@@ -122,7 +122,7 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
    h[1]+=((ty-h[0])*150-h[1]*9)*d;h[0]+=h[1]*d;h[3]+=((clamp(tx,-.25,.25)-h[2])*150-h[3]*9)*d;h[2]+=h[3]*d;this.hr.v.value.set(clamp(h[2],-.3,.3),clamp(h[0],-.4,.4),-.08*th*w);
    this.hr.t.value+=dt*(.8+.45*th)*(this.mode=='fall'?1.3:1);this.hr.k.value=damp(this.hr.k.value,(this.mode=='down'?.06:this.mode=='fall'?1.25:.85+.25*th)*(.25+.75*w),5,dt);}
   this.wind.value.set(n(8,50)*.5,-vy*.6,-.9*w);
-  if(this.mode=='ride'&&this.grips){this.hold('L',1,this.grips[0],smooth(0,1,this.wave));this.hold('R',-1,this.grips[1],0);}}
+  if(this.mode=='ride'&&this.grips){this.hold('L',1,this.grips[0],0);this.hold('R',-1,this.grips[1],smooth(0,1,this.wave));}}
  // two-bone arm solve in the rocket's own frame: the palm stays on the grip however the body sways
  hold(S,x,grip,wv){const w=1,B=this.B,A=B['arm'+S],F=B['forearm'+S],H=B['hand'+S],s=x>0?-1:1,ref=this.g.parent;
   ref.updateWorldMatrix(true,false);const v=()=>new THREE.Vector3(),inv=ref.matrixWorld.clone().invert(),rq=ref.getWorldQuaternion(new THREE.Quaternion());
