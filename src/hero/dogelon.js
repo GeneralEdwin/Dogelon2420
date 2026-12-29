@@ -8,7 +8,7 @@ const bytes=u=>{const s=atob(u.slice(u.indexOf(',')+1)),b=new Uint8Array(s.lengt
 const tx=async(u,srgb)=>{const t=new THREE.Texture(await loadImg(u));t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
 // riding pose, solved so thighs, shins and feet rest against the hull without entering it
 export const SEAT={tx:-.35,ty:-.3,tz:1.1,lx:.1,lz:-.5,fx:.12,fz:-.28};
-export const WAVE={x:.6,y:.22,z:.03,sw:.05};export const HOLD={in:.12,dip:.18,roll:.15,back:.05,up:.13,ax:-.8,ay:.6,az:0,ex:1,ey:-.7,ez:.5};const DS=d=>d.g.scale.x;
+export const WAVE={face:.75,eo:1,ey:-.6,ef:.25,fo:.42,ff:.15,sw:.3,lag:.22,sp:6.6,tw:.5,yaw:.3};export const HOLD={in:.12,dip:.18,roll:.15,back:.05,up:.13,ax:-.8,ay:.6,az:0,ex:1,ey:-.7,ez:.5};const DS=d=>d.g.scale.x;
 export class Dogelon{
  static async load(){const d=new Dogelon();const[g,a,c,e,f]=await Promise.all([new Promise((ok,no)=>new GLTFLoader().parse(bytes(glb),'',ok,no)),tx(cC,1),tx(cR),tx(bC,1),tx(bR)]);d.init(g.scene,{a,c,e,f});return d;}
  init(root,t){this.g=new THREE.Group();this.g.add(root);this.root=root;this.B={};this.fur={value:0};
@@ -40,7 +40,7 @@ vec3 sway(){float f=aLock.w,ph=aSkin.w;vec3 n=aSkin.xyz,a=normalize(aLock.xyz);
  d-=a*dot(d,a)*.85;d-=n*min(0.,dot(d,n)); /* locks swing, they do not stretch or enter the skin */
  return d*hk*.85;}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+1.6*aLock.w*(hd*dot(a,objectNormal)-a*dot(hd,objectNormal)));}`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=hd*length(aLock.xyz)*aLock.w*aLock.w;');};
-  this.mats=mats;let body;root.traverse(o=>{if(o.isBone)this.B[o.name]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=true;o.receiveShadow=o.material!==mats.glint;o.frustumCulled=false;if(o.material===mats.body)body=o;if(o.material===mats.cloth)this.cloth=o;if(o.material===mats.hair)this.hair=o;}});this.comb(this.hair,body);this.tailor(this.cloth);this.chin(body,t.e);
+  this.mats=mats;let body;root.traverse(o=>{if(o.isBone)this.B[o.name]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=true;o.receiveShadow=o.material!==mats.glint;o.frustumCulled=false;if(o.material===mats.body)body=o;if(o.material===mats.cloth)this.cloth=o;if(o.material===mats.hair)this.hair=o;}});this.comb(this.hair,body);this.tailor(this.cloth);this.tuck(this.cloth);this.chin(body,t.e);
   {const g=new THREE.SphereGeometry(1,24,16);g.scale(.036,.011,.042);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xc4545c,roughness:.45}));m.position.set(0,-.044,.084);m.rotation.x=.12;this.B.jaw.add(m);
    // closed throat behind the lips, so nothing behind or below the head shows through the mouth
    const S=body.skeleton,h=this.B.head,t=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshStandardMaterial({color:new THREE.Color(.13,.016,.015),roughness:.7,envMapIntensity:.4,side:1}));t.scale.set(.088,.056,.080);t.position.set(0,1.036,.122).applyMatrix4(S.boneInverses[S.bones.indexOf(h)]);h.add(t);this.throat=t;}
@@ -70,6 +70,9 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
    const s=[0,0],w=[0,0];for(const i of v){const q=(pr(i)-lo)/len,e=q<.1?0:q>.9?1:-1;if(e<0)continue;s[e]+=near[i*4+3]*3-p.getY(i);w[e]++;}const flip=s[0]/w[0]>s[1]/w[1],sg=flip?-1:1;
    for(const i of v){let q=(pr(i)-lo)/len;if(flip)q=1-q;L.set([a[0]*sg*len,a[1]*sg*len,a[2]*sg*len,smooth(.04,1,q)*.55+q*.45],i*4);K.set([near[i*4],near[i*4+1],near[i*4+2],ph],i*4);}}
   g.setAttribute('aLock',new THREE.BufferAttribute(L,4));g.setAttribute('aSkin',new THREE.BufferAttribute(K,4));}
+ // the shirt is the pale part of the cloth texture: tuck it in where the jacket covers it, so it never pokes through
+ tuck(m){const g=m.geometry,p=g.attributes.position,u=g.attributes.uv,i0=m.material.map.image,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i0,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
+  for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),a=Math.abs(X);if(a<.07||a>.27||Y<.5||Y>.96)continue;const q=((u.getY(i)*256&255)*256+(u.getX(i)*256&255))*4;if(d[q]<130)continue;const l=Math.hypot(X,Z)||1,k=.02*smooth(.072,.098,a)*smooth(.27,.21,a)*smooth(.96,.92,Y);p.setXYZ(i,X-X/l*k,Y,Z-Z/l*k);}}
  tailor(m){const g=m.geometry,p=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,N=m.skeleton.bones.map(b=>b.name),hip=N.indexOf('hips'),sp=N.indexOf('spine1');
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.abs(x);if(z>-.02||y>.8)continue;const e=.115;if(a<e&&y<.73){const c=Math.max((.685-y)*.35+.004,.016*smooth(.73,.70,y));p.setX(i,Math.sign(x)*Math.max(0,a-c)*e/(e-c));}
    const own=smooth(.012,.10,a)*(1-smooth(.74,.8,y))+smooth(.74,.8,y),w={};let s=0;for(let k=0;k<4;k++){const b=J.getComponent(i,k),q=W.getComponent(i,k),n=N[b];if(!q)continue;const to=/^tail/.test(n)?hip:b,keep=/^flap/.test(n)?smooth(.02,.15,a):1;w[to]=(w[to]||0)+q*keep*own;w[hip]=(w[hip]||0)+q*(1-keep)*own;}
@@ -95,13 +98,13 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
   if(this.mode=='ride'){
    this.lookT-=dt;if(this.lookT<0){this.lookT=2.6+Math.random()*3.4;this.look=this.look<.5?1:0;}const lk=s.look??this.look;
    const jol=th*.5+n(3,1)*.25*w;
-   P('hips',.02+vy*.05,0,n(1.7,2)*.05);P('spine1',.16+th*.12-vy*.05,0,n(1.5,3)*.05,8);P('spine2',.08+th*.05,0,n(1.9,4)*.05,8);P('spine3',-.02+vy*-.06,0,0,8);
+   this.wave=damp(this.wave,s.wave||0,5,dt);const wv=this.wave,tn=-WAVE.yaw*.5*wv;/* the chest turns a little towards the one he waves at */
+   P('hips',.02+vy*.05,0,n(1.7,2)*.05);P('spine1',.16+th*.12-vy*.05,0,n(1.5,3)*.05,8);P('spine2',.08+th*.05,tn,n(1.9,4)*.05,8);P('spine3',-.02+vy*-.06,tn,0,8);
    const fwd=s.fwd?.25:1;/* in flight he keeps his eyes on the route */P('neck',-.04-vy*.1,lk*-.24,0,6);P('head',-.12-vy*.16+n(2.3,5)*.05,lk*-.62+n(.8,6)*.1*fwd,n(1.1,7)*.07*fwd,6);
    for(const[S,x]of[['L',1],['R',-1]]){const A=SEAT;P('thigh'+S,A.tx+n(2.2,8)*.012,x*A.ty,x*(A.tz+vy*.012));P('leg'+S,A.lx+jol*.05,0,x*(A.lz+n(2.1,x+9)*.012));P('foot'+S,A.fx+vy*.08,x*.3,x*A.fz);P('toes'+S,-.1,0,0);P('flapLow'+S,-.3+n(5,x+41)*.14*w,0,x*(.38+n(6,x+43)*.12*w));P('flap'+S,-.04+n(5,x+45)*.07*w,0,x*(.17+n(6,x+47)*.05*w));P('coatLow'+S,-.5+n(6,x+11)*.12*w,n(5,x+21)*.1*w,x*(.2+n(5.5,x+31)*.12*w));P('coat'+S,-.06+n(7,x)*.09*w,x*n(6,x+13)*.08*w,0);
     P('earA'+S,-.16*w+n(5,x+3)*.12*w-vy*.18,0,x*(.05+vy*.1));P('earB'+S,-.22*w+n(7,x+5)*.2*w-vy*.2,0,0);}
    // arms at rest; hold() then lays both palms on the handle (the right one lets go only to wave in the menu)
    P('shoulderL',0,0,-.03);P('armL',-.62-vy*.1,-.55,-.62,9);P('forearmL',-.42,-.5,-.28,9);P('handL',.1,-.2,-.3);P('fingerL',0,0,-.25);
-   this.wave=damp(this.wave,s.wave||0,5,dt);const wv=this.wave;
    P('shoulderR',0,0,wv*-.24,9);P('armR',-.62+wv*.17-vy*.1*(1-wv),.55-wv*.3,.62-wv*1.64,9);P('forearmR',-.42+wv*.12,.5-wv*.5,.28-wv*(.9+Math.sin(t*9)*.34),14);P('handR',.1*(1-wv),.2*(1-wv),.3*(1-wv)-wv*Math.sin(t*9-.8)*.3);P('fingerR',0,0,.3*(1-wv));
    brow=th*.09;jaw=th*.16;lid=Math.max(lid,.12+th*-.1);}
   else if(this.mode=='fall'){const f=t*7.5;P('hips',0,0,0);P('spine1',-.15+Math.sin(f*.7)*.12,0,Math.sin(f*.5)*.18);P('spine2',-.1,0,Math.sin(f*.6)*.12);P('spine3',-.08,0,0);P('neck',.05,0,0);P('head',.1+Math.sin(f*.8)*.12,Math.sin(f*.45)*.4,0);
@@ -133,8 +136,13 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
   const aim=(o,k,d,u)=>{const q=basis(d,u),c=k.position.clone().applyQuaternion(q).normalize();set(o,q.premultiply(new THREE.Quaternion().setFromUnitVectors(c,d.clone().normalize())));};
   const G=HOLD,f=v().set(-s*G.in,-G.dip,-1).normalize(),up=v().set(s*G.roll,1,-G.dip),W=at(grip).addScaledVector(f,-G.back);W.y+=G.up;const pole=v().set(s*G.ex,G.ey,G.ez);
   const P=at(A),arm=v().set(-s*G.ax,G.ay,G.az);
-  if(wv>0){/* the paw travels up beside his face, in front of the shoulder, and waves there */const q=Math.sin(this.t*8.5),e=WAVE,lift=Math.sin(wv*Math.PI)*.1;W.lerp(v().set(P.x+s*(e.x+q*e.sw),P.y+e.y,P.z+e.z+q*e.sw),wv);W.z-=lift;f.lerp(v().set(s*(.15+q*.42),1,q*.42-.1),wv).normalize();up.lerp(v().set(s*-.5,.05,.85),wv);pole.lerp(v().set(s*.5,-1,.1),wv);}
-  const a=F.position.length()*DS(this),b=H.position.length()*DS(this),D=W.clone().sub(P),L=clamp(D.length(),Math.abs(a-b)+.01,(a+b)*.995);D.normalize();
+  const la=F.position.length()*DS(this),lb=H.position.length()*DS(this);
+  if(wv>0){/* a real wave: elbow out, forearm up and swinging from the elbow, hand in line with it and trailing a little. Upper arm, forearm and hand share one hinge axis, so nothing twists */
+   const e=WAVE,q=Math.sin(this.t*e.sp),q2=Math.sin(this.t*e.sp-.7),c=Math.cos(e.face),n=Math.sin(e.face),out=v().set(s*c,0,n),fw=v().set(s*n,0,-c),y=v().set(0,1,0);
+   const mix=(o,u,w)=>v().addScaledVector(out,o).addScaledVector(y,u).addScaledVector(fw,w).normalize(),dE=mix(e.eo,e.ey+q*.03,e.ef),dF=mix(e.fo+q*e.sw,1,e.ff),back=fw.clone().negate();
+   const lift=Math.sin(wv*Math.PI)*.1;W.lerp(P.clone().addScaledVector(dE,la).addScaledVector(dF,lb),wv).addScaledVector(fw,lift);
+   f.lerp(mix(e.fo+q*e.sw+(q2-q)*e.lag,1,e.ff),wv).normalize();up.lerp(back,wv);arm.normalize().lerp(back,wv*e.tw);pole.lerp(dE,wv);}
+  const a=la,b=lb,D=W.clone().sub(P),L=clamp(D.length(),Math.abs(a-b)+.01,(a+b)*.995);D.normalize();
   const ca=(a*a+L*L-b*b)/(2*a*L);pole.addScaledVector(D,-pole.dot(D)).normalize();
   const E=P.clone().addScaledVector(D,a*ca).addScaledVector(pole,a*Math.sqrt(Math.max(0,1-ca*ca))),T=P.clone().addScaledVector(D,L);
   aim(A,F,E.clone().sub(P),arm);aim(F,H,T.sub(at(F)),up);set(H,basis(f,up));}
