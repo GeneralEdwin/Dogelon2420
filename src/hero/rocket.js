@@ -36,11 +36,11 @@ export class Rocket{
   const rg=new THREE.SphereGeometry(.026,10,8);const riv=(p,y,r,n)=>{const m=new THREE.InstancedMesh(rg,chrome,n),o=new THREE.Object3D();for(let i=0;i<n;i++){const a=i/n*TAU;o.position.set(Math.cos(a)*r,y,Math.sin(a)*r);o.updateMatrix();m.setMatrixAt(i,o.matrix);}m.castShadow=true;p.add(m);};
   riv(N,.72,1.022,30);riv(F,.12,1.004,30);riv(F,-.7,.968,30);riv(K,-1.32,.92,28);riv(K,-2.12,.8,26);riv(N,1.38,.972,24);
   // portholes, both flanks
-  for(const s of[1,-1]){const H=new THREE.Group();H.position.set(s*.955,-.28,-.27);H.rotation.set(0,s*Math.PI/2,0);H.scale.set(.8/SLIM,.8,1);F.add(H);const f=lat([[.33,.12],[.36,.15],[.44,.14],[.5,.08],[.52,-.06]].reverse(),64);add(H,f,blue,0,0,0,Math.PI/2);add(H,new THREE.TorusGeometry(.335,.035,14,64),chrome,0,0,.12);
+  for(const s of[1,-1]){const H=new THREE.Group();H.position.set(s*.99,-.28,0);H.rotation.set(0,s*Math.PI/2,0);H.scale.set(.8/SLIM,.8,1);F.add(H);const f=lat([[.33,.12],[.36,.15],[.44,.14],[.5,.08],[.52,-.06]].reverse(),64);add(H,f,blue,0,0,0,Math.PI/2);add(H,new THREE.TorusGeometry(.335,.035,14,64),chrome,0,0,.12);
    for(let i=0;i<10;i++){const a=i/10*TAU;add(H,new THREE.CylinderGeometry(.03,.034,.04,6),gold,Math.cos(a)*.428,Math.sin(a)*.428,.16,Math.PI/2);}
    add(H,new THREE.SphereGeometry(.62,40,20,0,TAU,0,.56),new THREE.MeshPhysicalMaterial({color:0x0a1a3a,roughness:.03,metalness:.2,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:3,emissive:0x1c5b9a,emissiveIntensity:.55}),0,0,-.4,Math.PI/2);
    // service details
-   add(F,new THREE.BoxGeometry(.05,.34,.24),dark,s*.88,.06,.44,0,0,0);for(let k=0;k<4;k++)add(K,new THREE.BoxGeometry(.03,.05,.32),dark,s*(.9-.012*k),-1.5-k*.1,-.06);
+   add(F,new THREE.BoxGeometry(.05,.34,.24),dark,s*.8,.06,.6,0,-s*.62,0);for(let k=0;k<4;k++)add(K,new THREE.BoxGeometry(.03,.05,.32),dark,s*(.9-.012*k),-1.5-k*.1,-.06);
    const pc=new THREE.CatmullRomCurve3([[.86,-.95,-.5],[.93,-1.1,-.55],[.86,-1.6,-.5],[.74,-2.15,-.42],[.56,-2.6,-.3]].map(p=>new THREE.Vector3(p[0]*s,p[1],p[2])));add(K,new THREE.TubeGeometry(pc,40,.045,10),gold);const pd=pc.clone();pd.points=pc.points.map(p=>new THREE.Vector3(p.x*.93,p.y,p.z-.13));add(K,new THREE.TubeGeometry(pd,40,.03,10),chrome);}
   // belly tank + greebles
   add(F,new THREE.CapsuleGeometry(.17,1.1,8,20),chrome,0,-.3,-1.04);for(const y of[-.65,.05])add(F,new THREE.TorusGeometry(.18,.025,8,28),dark,0,y,-1.04,Math.PI/2);for(let i=0;i<5;i++)add(K,new THREE.BoxGeometry(.2,.1,.1),i%2?dark:gold,.0,-1.35-i*.17,-.9+i*.035);
