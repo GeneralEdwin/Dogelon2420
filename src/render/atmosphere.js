@@ -24,7 +24,7 @@ export const ZONES=[
  Z('THE COLONY',{sub:'New Elysium biodomes',top:'#40405f',hor:'#d99a76',den:.0012,sun:'#ffd9b4',si:4.3,amb:.6,night:.25,win:1.9,exp:1.02,tint:[1.04,.99,1],storm:.05}),
  Z('OLYMPUS MONS',{sub:'21,900 m above the plains',top:'#4c5470',hor:'#d4a88f',den:.00055,sun:'#fff0dc',si:5.2,amb:.7,night:.08,win:1,exp:1.0,tint:[1.02,1,1],storm:.03}),
  Z('THE INDUSTRIAL SECTOR',{sub:'Tharsis foundries',top:'#52301f',hor:'#b9703f',den:.0022,sun:'#ffb87e',si:3.6,amb:.6,night:.15,win:2.2,exp:1.04,tint:[1.08,.98,.88],storm:.5}),
- Z('THE ADVANCED CIVILIZATION',{sub:'Nova Arcadia, capital of Mars',top:'#070a18',hor:'#55304c',den:.00115,sun:'#a8b4ff',si:1.7,amb:.95,night:1,win:3.4,exp:1.16,tint:[.97,1,1.08],storm:0}),
+ Z('DOGELON CITY',{sub:'The capital of Mars',top:'#070a18',hor:'#55304c',den:.00115,sun:'#a8b4ff',si:1.7,amb:.95,night:1,win:3.4,exp:1.16,tint:[.97,1,1.08],storm:0}),
 ];
 const A=new THREE.Color(),B=new THREE.Color();
 const skyFrag=`uniform vec3 top,hor,sunC; uniform float night,time,storm; uniform sampler2D nz; varying vec3 vD;
