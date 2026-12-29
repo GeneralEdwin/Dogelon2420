@@ -28,8 +28,8 @@ export class Rocket{
   const uvS=(g,a,b)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*a,u.getY(i)*b);return g;};
   // nose
   const N=P('nose');add(N,lat([[1.0,.55],[1.02,.85],[.985,1.3],[.88,1.85],[.7,2.4],[.46,2.95],[.22,3.4],[.075,3.68],[.05,3.74]]),nose);
-  add(N,new THREE.TorusGeometry(1.012,.045,12,96),chrome,0,.58,0,Math.PI/2);add(N,new THREE.CylinderGeometry(.03,.075,.35,16),chrome,0,3.86);add(N,new THREE.CylinderGeometry(.014,.024,.75,10),chrome,0,4.4);for(const y of[4.05,4.2,4.32])add(N,new THREE.TorusGeometry(.036,.013,8,20),gold,0,y,0,Math.PI/2);
-  this.beacon=add(N,new THREE.SphereGeometry(.075,20,14),new THREE.MeshBasicMaterial({color:new THREE.Color(9,3.4,.8)}),0,4.83);this.beacon.castShadow=false;
+  add(N,new THREE.TorusGeometry(1.012,.045,12,96),chrome,0,.58,0,Math.PI/2);add(N,new THREE.CylinderGeometry(.03,.075,.35,16),chrome,0,3.86);for(const y of[3.98])add(N,new THREE.TorusGeometry(.036,.013,8,20),gold,0,y,0,Math.PI/2);
+  this.beacon=add(N,new THREE.SphereGeometry(.075,20,14),new THREE.MeshBasicMaterial({color:new THREE.Color(9,3.4,.8)}),0,4.07);this.beacon.castShadow=false;
   // body
   const F=P('front');const bp=[[.99,.56],[1.0,.2],[.985,-.35],[.95,-.9]].reverse();add(F,uvS(lat(bp),3,.9),metal);const K=P('tail');add(K,uvS(lat([[.95,-.9],[.9,-1.45],[.81,-2.05],[.7,-2.55]].reverse()),3,.9),metal);
   for(const[p,y,r]of[[F,.32,1.0],[F,-.88,.952],[K,-1.12,.932],[K,-2.3,.762]]){add(p,new THREE.CylinderGeometry(r+.022,r+.018,.16,96),blue,0,y);for(const s of[-.09,.09])add(p,new THREE.TorusGeometry(r+.024,.012,8,96),chrome,0,y+s,0,Math.PI/2);}
@@ -65,7 +65,7 @@ export class Rocket{
    fragmentShader:'uniform sampler2D nz;uniform float t,k,p,d;uniform vec3 a,b;varying vec2 u;varying vec3 n,v;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),p);float q=texture2D(nz,vec2(u.x*2.,u.y*1.1-t*2.6)).r*.6+texture2D(nz,vec2(u.x*5.,u.y*2.6-t*4.4)).g*.5;float e=smoothstep(u.y*.95-.18,u.y*.95+.3,q);float s=1.+d*pow(.5+.5*cos(u.y*34.),6.)*(1.-u.y);gl_FragColor=vec4(mix(a,b,smoothstep(0.,.75,u.y))*f*e*(1.-u.y*u.y)*k*s,1.);}'});const M=new THREE.Mesh(g,m);M.scale.set(1,l,1);M.userData.l=l;M.renderOrder=7;f.add(M);return M;};
   this.fl=[mk(.62,4.2,0,{a:[1.5,.55,.13],b:[1.5,.24,.04],p:1.5}),mk(.44,2.9,0,{a:[1.15,.5,.15],b:[1.5,.42,.07],p:1.3}),mk(.27,1.9,0,{a:[.9,1.25,2.2],b:[1.5,.85,.4],p:1.1,d:1.6})];
   const gm=new THREE.SpriteMaterial({map:TX.glow,color:new THREE.Color(.42,.17,.055),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});this.glow=new THREE.Sprite(gm);this.glow.position.y=-.35;f.add(this.glow);
-  this.bg=new THREE.Sprite(gm.clone());this.bg.material.color.setRGB(2,.8,.2);this.bg.position.y=4.83;this.bg.scale.setScalar(.9);this.parts.nose.add(this.bg);
+  this.bg=new THREE.Sprite(gm.clone());this.bg.material.color.setRGB(2,.8,.2);this.bg.position.y=4.07;this.bg.scale.setScalar(.9);this.parts.nose.add(this.bg);
   this.light=new THREE.PointLight(0xff8a3a,30,26,1.8);this.light.position.set(0,-4.62,.3);this.axis.add(this.light);/* never hidden with the flame: a changing number of lights makes every material recompile */this.key=new THREE.PointLight(0xfff0dd,60,16,1.7);this.key.position.set(5.2,3.6,3.2);this.g.add(this.key);this.k=.4;}
  update(dt,time,th,on=1){this.k=damp(this.k,(.42+th*.78)*on,th>this.k?16:7,dt);const k=this.k,fk=.97+.018*Math.sin(time*23)+.012*Math.sin(time*37);for(const m of this.fl){m.material.uniforms.t.value=time;m.material.uniforms.k.value=(.5+k*.55)*on;m.scale.set(.8+k*.3,m.userData.l*(.32+k*.95)*fk,.8+k*.3);}
   this.glow.scale.setScalar((1.5+k*2.0)*fk*on+.001);this.light.intensity=(14+k*60)*fk*on;this.hot.color.setRGB(1.1+k*1.1,.34+k*.5,.1+k*.22).multiplyScalar(on);const b=.45+.55*Math.pow(.5+.5*Math.sin(time*2.1),2);this.beacon.material.color.setRGB(3*b+1.4,1.1*b+.5,.3*b+.1);this.bg.scale.setScalar(.3+b*.85);}

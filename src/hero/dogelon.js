@@ -40,7 +40,7 @@ vec3 sway(){float f=aLock.w,ph=aSkin.w;vec3 n=aSkin.xyz,a=normalize(aLock.xyz);
  d-=a*dot(d,a)*.85;d-=n*min(0.,dot(d,n)); /* locks swing, they do not stretch or enter the skin */
  return d*hk*.85;}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+1.6*aLock.w*(hd*dot(a,objectNormal)-a*dot(hd,objectNormal)));}`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=hd*length(aLock.xyz)*aLock.w*aLock.w;');};
-  this.mats=mats;let body;root.traverse(o=>{if(o.isBone)this.B[o.name]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=true;o.receiveShadow=o.material!==mats.glint;o.frustumCulled=false;if(o.material===mats.body)body=o;if(o.material===mats.cloth)this.cloth=o;if(o.material===mats.hair)this.hair=o;}});this.comb(this.hair,body);this.tailor(this.cloth);this.tuck(this.cloth);for(let i=0;i<4&&this.mend(this.cloth);i++);this.chin(body,t.e);
+  this.mats=mats;let body;root.traverse(o=>{if(o.isBone)this.B[o.name]=o;if(o.isSkinnedMesh){o.material=mats[o.material.name];o.castShadow=true;o.receiveShadow=o.material!==mats.glint;o.frustumCulled=false;if(o.material===mats.body)body=o;if(o.material===mats.cloth)this.cloth=o;if(o.material===mats.hair)this.hair=o;}});this.comb(this.hair,body);this.plain(t.a);this.tailor(this.cloth);this.tuck(this.cloth);for(let i=0;i<4&&this.mend(this.cloth);i++);this.ease(this.cloth);this.bare(body);this.chin(body,t.e);
   {const g=new THREE.SphereGeometry(1,24,16);g.scale(.036,.011,.042);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xc4545c,roughness:.45}));m.position.set(0,-.044,.084);m.rotation.x=.12;this.B.jaw.add(m);
    // closed throat behind the lips, so nothing behind or below the head shows through the mouth
    const S=body.skeleton,h=this.B.head,t=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshStandardMaterial({color:new THREE.Color(.13,.016,.015),roughness:.7,envMapIntensity:.4,side:1}));t.scale.set(.088,.056,.080);t.position.set(0,1.036,.122).applyMatrix4(S.boneInverses[S.bones.indexOf(h)]);h.add(t);this.throat=t;}
@@ -80,6 +80,25 @@ vec3 hd=sway();{vec3 a=normalize(aLock.xyz);objectNormal=normalize(objectNormal+
    holes++;const at=p.count+add.length;for(const i of l)add.push([i,l[0]]);for(let k=1;k<l.length-1;k++)I.push(at,at+k+1,at+k);}
   if(!holes)return 0;for(const n in g.attributes){const o=g.attributes[n].isInterleavedBufferAttribute?g.attributes[n].clone():g.attributes[n],z=o.itemSize,A=new o.array.constructor((p.count+add.length)*z);A.set(o.array.subarray(0,p.count*z));add.forEach(([i,c],k)=>{const q=n=='uv'?c:i;for(let j=0;j<z;j++)A[(p.count+k)*z+j]=o.array[q*z+j];});g.setAttribute(n,new THREE.BufferAttribute(A,z,o.normalized));}
   g.setIndex(I);return holes;}
+ // the jacket's texture has thin pale seam lines; a raised arm stretches the one on the shoulder into a white streak, so paint them over
+ plain(t){const i=t.image,W=i.width,H=i.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const k=W/1024;
+  for(const[a,b,w,h]of[[712,284,90,250],[728,194,134,30],[226,920,290,104]]){const X=a*k|0,Y=b*k|0,w1=Math.min(W-X,w*k|0),h1=Math.min(H-Y,h*k|0),d=x.getImageData(X,Y,w1,h1),q=d.data,o=q.slice(),pale=(u,v)=>u>=0&&v>=0&&u<w1&&v<h1&&o[(v*w1+u)*4]>125;
+   for(let v=0;v<h1;v++)for(let u=0;u<w1;u++){const n=(v*w1+u)*4;if(o[n]>125||pale(u-3,v)||pale(u+3,v)||pale(u,v-3)||pale(u,v+3))continue;q[n]=56;q[n+1]=70;q[n+2]=97;}x.putImageData(d,X,Y);}
+  x.fillStyle='rgb(56,70,97)';x.fillRect(832*k,726*k,36*k,36*k); /* shirt colour spilling over the seam under the arm */
+  t.image=c;t.needsUpdate=true;}
+ // where sleeve meets jacket the bone weights jump from one point to the next, which tears the cloth open when the arm goes up: let them flow into each other
+ ease(m){const g=m.geometry,p=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,R=.04,cell=new Map(),ids=[],key=(a,b,c)=>a*1e6+b*1e3+c,C=(i,j)=>Math.floor((p.getComponent(i,j)+1)/R);
+  for(let i=0;i<p.count;i++){const a=Math.abs(p.getX(i)),y=p.getY(i);if(a<.08||a>.34||y<.78)continue;const k=key(C(i,0),C(i,1),C(i,2));cell.has(k)?cell.get(k).push(i):cell.set(k,[i]);if(a>.12&&a<.30&&y>.82)ids.push(i);}
+  for(let pass=0;pass<2;pass++){const out=new Map(),memo=new Map();for(const i of ids){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),mk=x.toFixed(4)+y.toFixed(4)+z.toFixed(4);let e=memo.get(mk);if(!e){const sum=new Map();let tot=0;const a=C(i,0),b=C(i,1),c=C(i,2);
+    for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(let w=-1;w<2;w++)for(const n of cell.get(key(a+u,b+v,c+w))||[]){const d2=(p.getX(n)-x)**2+(p.getY(n)-y)**2+(p.getZ(n)-z)**2;if(d2>R*R)continue;const f=(1-d2/(R*R))**2;tot+=f;for(let j=0;j<4;j++){const q=W.getComponent(n,j);if(q>0){const b=J.getComponent(n,j);sum.set(b,(sum.get(b)||0)+q*f);}}}
+    const X=Math.abs(x),k=smooth(.12,.15,X)*smooth(.30,.26,X)*smooth(.82,.87,y);for(const[b,q]of sum)sum.set(b,q/tot*k);for(let j=0;j<4;j++){const b=J.getComponent(i,j),q=W.getComponent(i,j);if(q>0)sum.set(b,(sum.get(b)||0)+q*(1-k));}
+    e=[...sum].sort((a,b)=>b[1]-a[1]).slice(0,4);const l=e.reduce((s,q)=>s+q[1],0);e.forEach(q=>q[1]/=l);memo.set(mk,e);}out.set(i,e);}
+   for(const[i,e]of out)for(let j=0;j<4;j++){J.setComponent(i,j,e[j]?e[j][0]:0);W.setComponent(i,j,e[j]?e[j][1]:0);}}
+  J.needsUpdate=W.needsUpdate=true;}
+ // skin that is always under the jacket is left out, so no fur can ever show through it
+ bare(m){const g=m.geometry,p=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,N=m.skeleton.bones.map(b=>b.name),I=g.index.array,o=[],
+  hid=i=>{const a=Math.abs(p.getX(i)),y=p.getY(i);if(a<(y<.93?.10:.14)||a>.38||y<.76||y>.96)return false;for(let j=0;j<4;j++)if(W.getComponent(i,j)>.02&&/^(head|jaw|ear|neck|hair|eye|lid|brow|smile)/.test(N[J.getComponent(i,j)]))return false;return true;};
+  for(let t=0;t<I.length;t+=3)if(!(hid(I[t])&&hid(I[t+1])&&hid(I[t+2])))o.push(I[t],I[t+1],I[t+2]);g.setIndex(o);}
  // the shirt is the pale part of the cloth texture: tuck it in where the jacket covers it, so it never pokes through
  tuck(m){const g=m.geometry,p=g.attributes.position,u=g.attributes.uv,i0=m.material.map.image,c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i0,0,0,256,256);const d=x.getImageData(0,0,256,256).data;
   for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),a=Math.abs(X);if(a<.04||a>.27||Y<.5||Y>.96)continue;const q=((u.getY(i)*256&255)*256+(u.getX(i)*256&255))*4;if(d[q]<130)continue;const l=Math.hypot(X,Z)||1,lo=lerp(.042,.072,smooth(.8,.88,Y)),k=.024*smooth(lo,lo+.026,a)*smooth(.27,.21,a)*smooth(.96,.92,Y);p.setXYZ(i,X-X/l*k,Y,Z-Z/l*k);}}

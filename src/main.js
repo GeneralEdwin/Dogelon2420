@@ -109,8 +109,13 @@ function crashStep(dt,real){G.ct+=real;const c=G.ct;/* the blast itself runs at 
 function over(){G.state='over';G.overAt=performance.now();save.last=G.score;save.coins+=G.coins;const nb=G.score>save.best;if(nb)save.best=G.score;store.set('last',save.last);store.set('coins',save.coins);store.set('best',save.best);$('over').classList.toggle('best',nb&&G.score>0);$('ocap').textContent=nb&&G.score>0?'New best score':G.score==1?'gate cleared':'gates cleared';$('where').textContent='Dogelon came down in '+['the Martian Wilderness','the Colony','the shadow of Olympus Mons','the Industrial Sector','the Advanced Civilization'][Math.floor(G.dist/ZLEN)%5]+'.';$('oscore').textContent=G.score;$('obest').textContent=save.best;$('odist').textContent=(G.dist/100).toFixed(1)+' km';$('ocoin').textContent=G.coins;snd.calm();show('over');lb.finish(G.score,Math.floor(G.crashAt),G.coins);$('again').focus({preventScroll:true});}
 // ---- camera
 let camP=null;const camL=new THREE.Vector3(),tp=new THREE.Vector3(),tl=new THREE.Vector3();
+// menu: step back along the line of sight until the whole rocket is in view, from the tip of the nose to the exhaust, whatever the shape of the screen
+const NOSE=-4.17,TAIL=3.85;
+function fitRocket(a,fov,mid){const dx=tp.x,dy=tp.y-tl.y,dz=(tp.z-.25)*lerp(1,.6,mid),l=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz),t=.95*Math.tan(fov*Math.PI/360)*a;
+ const need=(p,z)=>Math.abs((p-z)*dx/h)/t+(p-z)*dz/l;let lo=-3,hi=1;for(let i=0;i<14;i++){const z=(lo+hi)/2;need(NOSE,z)>need(TAIL,z)?hi=z:lo=z;}
+ const z=lerp(.15,lo,mid),s=Math.max(1,need(NOSE,z)/l,need(TAIL,z)/l);tl.z=z;tp.set(dx*s,tl.y+dy*s,z+dz*s);tl.y-=(s-1)*2*mid;}
 function camera(dt){const a=cam.aspect,tall=clamp((1.35-a)/.9);let k=7,fov=50;
- if(G.state=='menu'){const t=G.time*.11;const w=smooth(.6,1.5,a);G.mx=damp(G.mx||0,G.launch?0:G.px||0,2.5,dt);G.my=damp(G.my||0,G.launch?0:G.py||0,2.5,dt);tp.set(9.4+Math.sin(t)*.7,G.y+.9+Math.sin(t*1.3)*.5-G.my*.5,-5.2+Math.cos(t*.8)*1.2-G.mx*.9);tl.set(0,G.y+lerp(.15,.5,w),lerp(.35,.15,w)-(G.launch?2.2:0));fov=lerp(58,39,w)+(G.launch?7:0);k=3;}
+ if(G.state=='menu'){const t=G.time*.11;const w=smooth(.6,1.5,a);G.mx=damp(G.mx||0,G.launch?0:G.px||0,2.5,dt);G.my=damp(G.my||0,G.launch?0:G.py||0,2.5,dt);tp.set(9.4+Math.sin(t)*.7,G.y+.9+Math.sin(t*1.3)*.5-G.my*.5,-5.2+Math.cos(t*.8)*1.2-G.mx*.9);fov=lerp(58,39,w);tl.set(0,G.y+lerp(.15,.5,w),0);fitRocket(a,fov,lerp(1,0,smooth(1,1.5,a)));if(G.launch){tl.z-=2.2;fov+=7;}k=3;}
  else if(G.state=='play'){// chase camera: dead centre behind the pilot, threaded through each gap so a gate never blocks the view
   G.cy=damp(G.cy??G.y,G.y,7,dt);const sp=clamp((G.speed-23)/14),cz=lerp(12.4,13.6,tall)+sp*.5;let cy=G.cy+lerp(4.3,4.7,tall);
   for(const g of obs.on){const d=Math.max(0,Math.abs(G.dist-g.s-cz)-g.hz-.8);if(d>14)continue;const m=d*.55;cy=clamp(cy,g.y-g.gap/2+1.1-m,g.y+g.gap/2-1.1+m);}

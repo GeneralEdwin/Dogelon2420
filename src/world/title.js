@@ -9,4 +9,4 @@ export class Title{
  /** same numbers as h1 em in style.css */
  update(cam,on,px,py,dt){this.o+=((on?1:0)-this.o)*(1-Math.exp(-(on?4:9)*dt));const m=this.m;m.visible=this.o>.01;if(!m.visible)return;m.material.opacity=this.o;
   const w=innerWidth,h=innerHeight,D=19,k=2*D*Math.tan(cam.fov*Math.PI/360)/h,tall=w<h,em=Math.min(w*.27,h*.37),cy=h*(tall?.21:.27);
-  m.quaternion.copy(cam.quaternion);m.position.set(-px*h*.012*k,(h/2-cy+py*h*.008)*k,-D).applyQuaternion(cam.quaternion).add(cam.position);m.scale.setScalar(em*k);}}
+  m.quaternion.copy(cam.quaternion);m.position.set(-px*Math.min(h*.012,w*.008)*k,(h/2-cy+py*h*.008)*k,-D).applyQuaternion(cam.quaternion).add(cam.position);m.scale.setScalar(em*k);}}
