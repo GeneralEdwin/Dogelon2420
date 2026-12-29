@@ -1,11 +1,12 @@
 // Everything is synthesised live with WebAudio: engine, wind, city hum, explosion, score.
 import {clamp,lerp} from '../core/util.js';
-// The menu theme: the melody over the same eight chords and at the same tempo as the flight music, so one flows into the other.
+// The menu theme: a bright retro space adventure at 112 beats a minute. Its chords, a bass that bounces in octaves and a hook on a 3-3-2 rhythm.
+const BPM=112,CH=[[41,57,60,64],[43,59,62,67],[40,59,62,67],[45,60,64,67],[41,57,60,64],[43,59,62,67],[48,60,64,67],[43,59,62,65]];
 // Per bar: [midi, start, length] in sixteenths.
-const TUNE=[[[69,0,4],[72,4,2],[74,6,2],[76,8,8]],[[77,0,6],[76,6,2],[72,8,8]],[[79,0,6],[76,6,2],[74,8,4],[72,12,4]],[[74,0,12],[71,12,4]],
- [[69,0,4],[72,4,2],[74,6,2],[76,8,4],[79,12,4]],[[81,0,8],[77,8,4],[74,12,4]],[[77,0,6],[76,6,2],[74,8,4],[72,12,4]],[[71,0,8],[68,8,8]]];
-// a quieter answer for every third round
-const ANSWER=[[[64,0,16]],[[65,0,8],[69,8,8]],[[67,0,16]],[[67,0,8],[62,8,8]],[[64,0,8],[67,8,8]],[[69,0,16]],[[65,0,8],[64,8,8]],[[64,0,16]]];
+const HOOK=[[[76,0,3],[79,3,3],[81,6,4],[79,10,2],[76,12,4]],[[74,0,3],[76,3,3],[79,6,6],[74,12,4]],[[71,0,3],[74,3,3],[76,6,8]],[[72,0,3],[71,3,3],[69,6,4],[72,10,2],[74,12,4]],
+ [[76,0,3],[79,3,3],[81,6,4],[84,10,6]],[[83,0,3],[79,3,3],[74,6,6],[79,12,4]],[[79,0,3],[76,3,3],[72,6,8]],[[74,4,2],[76,6,2],[77,8,4],[74,12,4]]];
+// the answer: long notes over a half-empty bar, before the hook returns
+const LONG=[[[72,0,12],[76,12,4]],[[74,0,16]],[[71,0,12],[74,12,4]],[[72,0,16]],[[76,0,12],[77,12,4]],[[79,0,16]],[[76,0,8],[72,8,8]],[[74,0,16]]];
 export class Sound{
  constructor(){this.sfx=.8;this.mus=.55;this.on=false;this.menu=true;}
  start(){if(this.x){if(this.x.state!='running')this.x.resume();return;}const X=this.x=new (window.AudioContext||window.webkitAudioContext)();
@@ -14,7 +15,7 @@ export class Sound{
   // engine and wind have their own level: low in the menu, and never at full strength at once
   this.En=X.createGain();this.En.gain.value=0;this.En.gain.setTargetAtTime(this.menu?.2:1,X.currentTime,.8);this.En.connect(this.S);
   this.Mn=X.createGain();this.Mn.gain.value=0;this.Mn.gain.setTargetAtTime(this.menu?1.2:0,X.currentTime,.7);this.Mn.connect(this.Mu);
-  const dl=this.dl=X.createDelay(1),fb=X.createGain(),df=X.createBiquadFilter();dl.delayTime.value=60/104*.75;fb.gain.value=.36;df.type='lowpass';df.frequency.value=2300;dl.connect(df);df.connect(fb);fb.connect(dl);df.connect(this.Mn);
+  const dl=this.dl=X.createDelay(1),fb=X.createGain(),df=X.createBiquadFilter();dl.delayTime.value=60/BPM*.75;fb.gain.value=.36;df.type='lowpass';df.frequency.value=2300;this.pu=X.createGain();this.pu.connect(this.Mn);dl.connect(df);df.connect(fb);fb.connect(dl);df.connect(this.Mn);
   const n=X.sampleRate*3,b=this.nb=X.createBuffer(1,n,X.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
   const br=this.bb=X.createBuffer(1,n,X.sampleRate),e=br.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;e[i]=l*3.5*Math.min(1,(n-i)/2000,i/2000);}
   const ir=X.createBuffer(2,X.sampleRate*3.2,X.sampleRate);for(let c=0;c<2;c++){const q=ir.getChannelData(c);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/q.length,2.8);}this.rv=X.createConvolver();this.rv.buffer=ir;const rg=X.createGain();rg.gain.value=.4;this.rv.connect(rg);this.rs=X.createGain();this.rs.gain.value=.45;this.rs.connect(this.rv);rg.connect(this.out);this.mr=X.createGain();this.mr.gain.value=this.mus/.55;this.mr.connect(this.rs);
@@ -30,10 +31,10 @@ export class Sound{
  tone(f0,f1,dur,g,type='sine',dly=0,rev=.4,dst){const X=this.x,t=X.currentTime+dly,o=X.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);const G=X.createGain();G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(g*this.sfxScale(),t+.005);G.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(G);G.connect(dst||this.S);if(rev){const r=X.createGain();r.gain.value=rev;G.connect(r);r.connect(this.rs);}o.start(t);o.stop(t+dur+.05);}
  sfxScale(){return 1;}
  level(p,v,k){if(!this.x)return;const t=this.x.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.setTargetAtTime(v,t,k);}
- /** menu on: the theme starts from the top. menu off: melody and bells fade, the chords carry on into the flight */
- scene(menu){if(menu&&!this.menu){this.step=0;if(this.x)this.nt=this.x.currentTime+.12;}this.menu=menu;if(!this.x)return;this.level(this.En.gain,menu?.2:1,menu?.3:1.1);this.level(this.Mn.gain,menu?1.2:0,menu?.5:.4);}
+ /** menu on: the theme starts from the top. menu off: the flight music starts on its own first bar */
+ scene(menu){if(menu!=this.menu){this.step=0;if(this.x)this.nt=this.x.currentTime+.12;}this.hush=false;this.menu=menu;if(!this.x)return;this.level(this.En.gain,menu?.2:1,menu?.3:1.1);this.level(this.Mn.gain,menu?1.2:0,menu?.5:.4);}
  /** pulling away from the menu: a soft breath of air, no blast */
- launch(){if(!this.x)return;this.level(this.En.gain,.34,.5);this.level(this.Mn.gain,0,.45);const X=this.x,t=X.currentTime,s=X.createBufferSource(),F=X.createBiquadFilter(),G=X.createGain();s.buffer=this.nb;F.type='bandpass';F.Q.value=.8;F.frequency.setValueAtTime(320,t);F.frequency.exponentialRampToValueAtTime(1300,t+.9);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(.045,t+.5);G.gain.exponentialRampToValueAtTime(.0006,t+1.5);s.connect(F);F.connect(G);G.connect(this.S);const r=X.createGain();r.gain.value=.5;G.connect(r);r.connect(this.rs);s.start(t);s.stop(t+1.55);}
+ launch(){if(!this.x)return;this.hush=true;this.level(this.En.gain,.34,.5);this.level(this.Mn.gain,0,.45);const X=this.x,t=X.currentTime,s=X.createBufferSource(),F=X.createBiquadFilter(),G=X.createGain();s.buffer=this.nb;F.type='bandpass';F.Q.value=.8;F.frequency.setValueAtTime(320,t);F.frequency.exponentialRampToValueAtTime(1300,t+.9);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(.045,t+.5);G.gain.exponentialRampToValueAtTime(.0006,t+1.5);s.connect(F);F.connect(G);G.connect(this.S);const r=X.createGain();r.gain.value=.5;G.connect(r);r.connect(this.rs);s.start(t);s.stop(t+1.55);}
  boost(){if(!this.x)return;this.nz(this.nb,.28,'bandpass',500,1900,.11,.8,0,.1);this.tone(95,58,.2,.16,'sine',0,0);}
  coin(k=0){if(!this.x)return;const p=[1,1.122,1.26,1.498,1.682,2][k%6];for(const[f,g,d]of[[1318,.13,.5],[1976,.1,.7],[2637*1.003,.06,.9],[3951,.03,.5]])this.tone(f*p,f*p*.998,d,g,'sine',f>1400?.055:0,.6);}
  gate(){if(!this.x)return;this.nz(this.nb,.38,'bandpass',1300,260,.1,1,0,.3,.3);this.tone(523,784,.13,.035,'triangle',0,.5);}
@@ -50,17 +51,25 @@ export class Sound{
   v.frequency.value=5.2;va.gain.setValueAtTime(0,t);va.gain.setValueAtTime(0,t+.28);va.gain.linearRampToValueAtTime(f*.0075,t+.75);v.connect(va);v.start(t);v.stop(t+d+.6);
   for(const[k,type,q,det]of[[1,'triangle',1,-3],[1,'sawtooth',.2,4],[2,'sine',.16,0]]){const o=X.createOscillator(),a=X.createGain();o.type=type;o.detune.value=det;o.frequency.setValueAtTime(f*k*.985,t);o.frequency.linearRampToValueAtTime(f*k,t+.06);a.gain.value=q;va.connect(o.frequency);o.connect(a);a.connect(F);o.start(t);o.stop(t+d+.6);}
   F.connect(G);G.connect(this.Mn);const r=X.createGain(),e=X.createGain();r.gain.value=.55;e.gain.value=.4;G.connect(r);r.connect(this.mr);G.connect(e);e.connect(this.dl);}
- theme(s,t,sp,c,hz){const bar=Math.floor(s/16),q=s%16,k=bar%8,round=Math.floor(bar/8)%3,M=this.Mn;
-  if(q==0){for(const m of c.slice(1))for(const d of[-8,8])this.note(hz(m),t,sp*18,.036,'sawtooth',760+k*60,.9,d);this.note(hz(c[0]-12),t,sp*16,.17,'triangle',300,.1);}
-  if(q==10)this.note(hz(c[0]-12),t,sp*5,.09,'triangle',260,.05,0,M);
-  // bells: the same arpeggio that drives the flight, here as falling stardust
-  const ar=[1,2,3,2,1,3,2,3];if(q%2==0&&(round==2||q%4==2))this.note(hz(c[ar[(q/2+bar)%8]]+24),t,.7,round==2?.026:.018,'sine',6000,.9,0,M,.5);
-  for(const[m,at,l]of(round==2?ANSWER:TUNE)[k])if(at==q){const f=hz(m),d=l*sp;this.sing(f,t,d,round==2?.064:.08);if(round==1&&l>=6)this.sing(f/2,t,d,.032);}
-  // a heartbeat instead of drums
-  if(q==0||q==7){const X=this.x,o=X.createOscillator(),G=X.createGain();o.frequency.setValueAtTime(82,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(q?.07:.15,t+.012);G.gain.exponentialRampToValueAtTime(.0008,t+.34);o.connect(G);G.connect(M);o.start(t);o.stop(t+.36);}}
+ hit(t,type){const X=this.x,G=X.createGain();if(type=='kick'){const o=X.createOscillator();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(.26,t+.004);G.gain.exponentialRampToValueAtTime(.0008,t+.26);o.connect(G);G.connect(this.Mn);o.start(t);o.stop(t+.28);return;}
+  const clap=type=='clap',b=X.createBufferSource(),F=X.createBiquadFilter(),d=clap?.17:type=='open'?.16:.045;b.buffer=this.nb;F.type=clap?'bandpass':'highpass';F.frequency.value=clap?1700:8200;F.Q.value=.8;G.gain.setValueAtTime(.0001,t);G.gain.linearRampToValueAtTime(clap?.11:.028,t+.003);G.gain.exponentialRampToValueAtTime(.0006,t+d);b.connect(F);F.connect(G);G.connect(this.Mn);if(clap){const r=X.createGain();r.gain.value=.5;G.connect(r);r.connect(this.mr);}b.start(t,Math.random()*2);b.stop(t+d+.02);}
+ theme(s,t,sp,hz){const bar=Math.floor(s/16),q=s%16,k=bar%8,c=CH[k],round=Math.floor(bar/8)%4,calm=round==2,M=this.Mn,P=this.pu;
+  // the chords breathe with the beat
+  if(q%4==0){P.gain.setValueAtTime(calm?.8:.42,t);P.gain.linearRampToValueAtTime(1,t+sp*3);}
+  if(q==0)for(const m of c.slice(1))for(const d of[-9,9])this.note(hz(m),t,sp*16.5,.026,'sawtooth',calm?1100:1700,.7,d,P);
+  // bass: low, then its octave
+  if(calm?q==0||q==10:q%2==0)this.note(hz(c[0]-(q%4==2&&!calm?0:12)),t,sp*(calm?6:1.7),calm?.15:.12,'triangle',calm?320:700,.04,0,M);
+  if(!calm&&q%2==0)this.note(hz(c[0]-(q%4==2?0:12)),t,sp*1.5,.03,'sawtooth',520,.02,0,M);
+  // a sparkling run of sixteenths, softer while the hook sings
+  const up=[1,2,3,2],n=up[q%4];if(calm||q%2==0||round==3)this.note(hz(c[n]+12),t,.16,calm?.026:.017,'square',calm?1500+k*220:2100,.6,0,M,.45);
+  if(calm){for(const[m,a,l]of LONG[k])if(a==q)this.sing(hz(m),t,l*sp,.062);}
+  else for(const[m,a,l]of HOOK[k])if(a==q){const d=Math.min(.7,l*sp*1.25);this.note(hz(m),t,d,.075,'sawtooth',3400,.45,-5,M,.35);this.note(hz(m),t,d,.05,'square',2600,.3,6,M);this.note(hz(m+12),t,d*.8,.022,'sine',9000,.8,0,M,.3);
+   if(round==3)this.note(hz(m-12),t,d,.035,'sawtooth',1900,.3,0,M);}
+  if(!calm){if(q%4==0)this.hit(t,'kick');if(q%8==4)this.hit(t,'clap');if(q%4==2)this.hit(t,'open');else if(q%2==1&&round)this.hit(t,'hat');}
+  else{if(q==0)this.hit(t,'kick');if(k==7&&q>=8&&q%2==0||k==7&&q>=12)this.hit(t,'clap');}}
  music(){const X=this.x;if(X.state!='running'||this.muted||this.mus<.01){this.nt=Math.max(this.nt,X.currentTime+.05);return;}if(this.nt<X.currentTime-.5)this.nt=X.currentTime+.05;const sp=60/104/4;const ch=[[45,57,60,64],[41,53,57,60],[48,55,60,64],[43,55,59,62],[45,57,60,67],[50,57,62,65],[41,53,57,64],[40,52,56,59]];const hz=m=>440*Math.pow(2,(m-69)/12);
   while(this.nt<X.currentTime+.18){const s=this.step++,t=this.nt,bar=Math.floor(s/16),c=ch[bar%8],q=s%16,hot=this.hot?1:.0;
-   if(this.menu){this.theme(s,t,sp,c,hz);this.nt+=sp;continue;}
+   if(this.menu){const m=60/BPM/4;if(!this.hush)this.theme(s,t,m,hz);this.nt+=m;continue;}
    if(q==0){for(const m of c.slice(1))for(const d of[-7,7])this.note(hz(m),t,sp*17,.032,'sawtooth',900+(bar%8)*90,.9,d);this.note(hz(c[0]-12),t,sp*15,.16,'triangle',320,.1);}
    if(bar%8>1||hot){const ar=[1,2,3,2,1,3,2,3];if(q%2==0)this.note(hz(c[ar[(q/2+bar)%8]]+12+(q==14?12:0)),t,.24,.042,'sawtooth',1500+Math.sin(bar)*600,.8);}
    if(hot){if(q%4==2||q%8==7)this.note(hz(c[0]-12),t,.16,.13,'sawtooth',420,.0);if(q%8==0){const o=X.createOscillator(),G=X.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(38,t+.16);G.gain.setValueAtTime(.42,t);G.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(G);G.connect(this.Mu);o.start(t);o.stop(t+.32);}
